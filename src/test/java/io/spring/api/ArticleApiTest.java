@@ -14,6 +14,7 @@ import io.spring.TestHelper;
 import io.spring.api.security.WebSecurityConfig;
 import io.spring.application.ArticleQueryService;
 import io.spring.application.article.ArticleCommandService;
+import io.spring.application.article.DuplicatedArticleException;
 import io.spring.application.data.ArticleData;
 import io.spring.application.data.ProfileData;
 import io.spring.core.article.Article;
@@ -53,7 +54,7 @@ public class ArticleApiTest extends TestWithCurrentUser {
   }
 
   @Test
-  public void should_read_article_success() throws Exception {
+  public void should_read_published_article_success() throws Exception {
     String slug = "test-new-article";
     DateTime time = new DateTime();
     Article article =
@@ -63,7 +64,7 @@ public class ArticleApiTest extends TestWithCurrentUser {
             "Body",
             Arrays.asList("java", "spring", "jpg"),
             user.getId(),
-            time);
+            true);
     ArticleData articleData = TestHelper.getArticleDataFromArticleAndUser(article, user);
 
     when(articleQueryService.findBySlug(eq(slug), eq(null))).thenReturn(Optional.of(articleData));
@@ -74,7 +75,54 @@ public class ArticleApiTest extends TestWithCurrentUser {
         .statusCode(200)
         .body("article.slug", equalTo(slug))
         .body("article.body", equalTo(articleData.getBody()))
-        .body("article.createdAt", equalTo(ISODateTimeFormat.dateTime().withZoneUTC().print(time)));
+        .body("article.publishedAt", equalTo(org.hamcrest.Matchers.notNullValue()));
+  }
+
+  @Test
+  public void should_404_if_draft_accessed_by_non_author() throws Exception {
+    String slug = "test-draft-article";
+    User anotherUser = new User("other@test.com", "otheruser", "123", "", "");
+    Article draftArticle =
+        new Article(
+            "Test Draft Article",
+            "Desc",
+            "Body",
+            Arrays.asList("java", "spring", "jpg"),
+            anotherUser.getId(),
+            false);
+    ArticleData articleData = TestHelper.getArticleDataFromArticleAndUser(draftArticle, anotherUser);
+
+    when(articleQueryService.findBySlug(eq(slug), eq(null))).thenReturn(Optional.of(articleData));
+
+    RestAssuredMockMvc.when()
+        .get("/articles/{slug}", slug)
+        .then()
+        .statusCode(404);
+  }
+
+  @Test
+  public void should_allow_author_to_read_own_draft() throws Exception {
+    String slug = "test-draft-article";
+    Article draftArticle =
+        new Article(
+            "Test Draft Article",
+            "Desc",
+            "Body",
+            Arrays.asList("java", "spring", "jpg"),
+            user.getId(),
+            false);
+    ArticleData articleData = TestHelper.getArticleDataFromArticleAndUser(draftArticle, user);
+
+    when(articleQueryService.findBySlug(eq(slug), eq(user))).thenReturn(Optional.of(articleData));
+
+    given()
+        .header("Authorization", "Token " + token)
+        .when()
+        .get("/articles/{slug}", slug)
+        .then()
+        .statusCode(200)
+        .body("article.slug", equalTo(slug))
+        .body("article.publishedAt", equalTo(null));
   }
 
   @Test
@@ -84,18 +132,51 @@ public class ArticleApiTest extends TestWithCurrentUser {
   }
 
   @Test
+  public void should_publish_draft_article() throws Exception {
+    List<String> tagList = Arrays.asList("java", "spring", "jpg");
+
+    Article draftArticle =
+        new Article("draft title", "draft description", "draft body", tagList, user.getId(), false);
+
+    Article publishedArticle =
+        new Article("draft title", "draft description", "draft body", tagList, user.getId(), true);
+
+    Map<String, Object> updateParam = prepareUpdateParam(null, null, null, true);
+
+    ArticleData publishedArticleData =
+        TestHelper.getArticleDataFromArticleAndUser(publishedArticle, user);
+
+    when(articleRepository.findBySlug(eq(draftArticle.getSlug())))
+        .thenReturn(Optional.of(draftArticle));
+    when(articleCommandService.updateArticle(eq(draftArticle), any()))
+        .thenReturn(publishedArticle);
+    when(articleQueryService.findBySlug(eq(publishedArticle.getSlug()), eq(user)))
+        .thenReturn(Optional.of(publishedArticleData));
+
+    given()
+        .contentType("application/json")
+        .header("Authorization", "Token " + token)
+        .body(updateParam)
+        .when()
+        .put("/articles/{slug}", draftArticle.getSlug())
+        .then()
+        .statusCode(200)
+        .body("article.publishedAt", equalTo(org.hamcrest.Matchers.notNullValue()));
+  }
+
+  @Test
   public void should_update_article_content_success() throws Exception {
     List<String> tagList = Arrays.asList("java", "spring", "jpg");
 
     Article originalArticle =
-        new Article("old title", "old description", "old body", tagList, user.getId());
+        new Article("old title", "old description", "old body", tagList, user.getId(), true);
 
     Article updatedArticle =
-        new Article("new title", "new description", "new body", tagList, user.getId());
+        new Article("new title", "new description", "new body", tagList, user.getId(), true);
 
     Map<String, Object> updateParam =
         prepareUpdateParam(
-            updatedArticle.getTitle(), updatedArticle.getBody(), updatedArticle.getDescription());
+            updatedArticle.getTitle(), updatedArticle.getBody(), updatedArticle.getDescription(), null);
 
     ArticleData updatedArticleData =
         TestHelper.getArticleDataFromArticleAndUser(updatedArticle, user);
@@ -123,33 +204,15 @@ public class ArticleApiTest extends TestWithCurrentUser {
     String title = "new-title";
     String body = "new body";
     String description = "new description";
-    Map<String, Object> updateParam = prepareUpdateParam(title, body, description);
+    Map<String, Object> updateParam = prepareUpdateParam(title, body, description, null);
 
     User anotherUser = new User("test@test.com", "test", "123123", "", "");
 
     Article article =
         new Article(
-            title, description, body, Arrays.asList("java", "spring", "jpg"), anotherUser.getId());
+            title, description, body, Arrays.asList("java", "spring", "jpg"), anotherUser.getId(), true);
 
-    DateTime time = new DateTime();
-    ArticleData articleData =
-        new ArticleData(
-            article.getId(),
-            article.getSlug(),
-            article.getTitle(),
-            article.getDescription(),
-            article.getBody(),
-            false,
-            0,
-            time,
-            time,
-            Arrays.asList("joda"),
-            new ProfileData(
-                anotherUser.getId(),
-                anotherUser.getUsername(),
-                anotherUser.getBio(),
-                anotherUser.getImage(),
-                false));
+    ArticleData articleData = TestHelper.getArticleDataFromArticleAndUser(article, anotherUser);
 
     when(articleRepository.findBySlug(eq(article.getSlug()))).thenReturn(Optional.of(article));
     when(articleQueryService.findBySlug(eq(article.getSlug()), eq(user)))
@@ -172,7 +235,7 @@ public class ArticleApiTest extends TestWithCurrentUser {
     String description = "description";
 
     Article article =
-        new Article(title, description, body, Arrays.asList("java", "spring", "jpg"), user.getId());
+        new Article(title, description, body, Arrays.asList("java", "spring", "jpg"), user.getId(), true);
     when(articleRepository.findBySlug(eq(article.getSlug()))).thenReturn(Optional.of(article));
 
     given()
@@ -195,7 +258,7 @@ public class ArticleApiTest extends TestWithCurrentUser {
 
     Article article =
         new Article(
-            title, description, body, Arrays.asList("java", "spring", "jpg"), anotherUser.getId());
+            title, description, body, Arrays.asList("java", "spring", "jpg"), anotherUser.getId(), true);
 
     when(articleRepository.findBySlug(eq(article.getSlug()))).thenReturn(Optional.of(article));
     given()
@@ -207,16 +270,25 @@ public class ArticleApiTest extends TestWithCurrentUser {
   }
 
   private HashMap<String, Object> prepareUpdateParam(
-      final String title, final String body, final String description) {
+      final String title, final String body, final String description, final Boolean publish) {
     return new HashMap<String, Object>() {
       {
         put(
             "article",
             new HashMap<String, Object>() {
               {
-                put("title", title);
-                put("body", body);
-                put("description", description);
+                if (title != null) {
+                  put("title", title);
+                }
+                if (body != null) {
+                  put("body", body);
+                }
+                if (description != null) {
+                  put("description", description);
+                }
+                if (publish != null) {
+                  put("publish", publish);
+                }
               }
             });
       }

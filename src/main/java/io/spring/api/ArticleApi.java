@@ -37,7 +37,16 @@ public class ArticleApi {
       @PathVariable("slug") String slug, @AuthenticationPrincipal User user) {
     return articleQueryService
         .findBySlug(slug, user)
-        .map(articleData -> ResponseEntity.ok(articleResponse(articleData)))
+        .map(
+            articleData -> {
+              if (articleData.getPublishedAt() == null) {
+                if (user == null
+                    || !articleData.getProfileData().getId().equals(user.getId())) {
+                  throw new ResourceNotFoundException();
+                }
+              }
+              return ResponseEntity.ok(articleResponse(articleData));
+            })
         .orElseThrow(ResourceNotFoundException::new);
   }
 

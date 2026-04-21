@@ -2,7 +2,7 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
 <mapper namespace="io.spring.infrastructure.mybatis.mapper.ArticleMapper">
     <insert id="insert">
-        insert into articles(id, slug, title, description, body, user_id, created_at, updated_at)
+        insert into articles(id, slug, title, description, body, user_id, created_at, updated_at, published_at)
         values(
           #{article.id},
           #{article.slug},
@@ -11,7 +11,8 @@
           #{article.body},
           #{article.userId},
           #{article.createdAt},
-          #{article.updatedAt})
+          #{article.updatedAt},
+          #{article.publishedAt})
     </insert>
     <insert id="insertTag">
         insert into tags (id, name) values (#{tag.id}, #{tag.name})
@@ -25,7 +26,9 @@
               <if test="article.title != ''">title = #{article.title},</if>
               <if test="article.title != ''">slug = #{article.slug},</if>
               <if test="article.description != ''">description = #{article.description},</if>
-              <if test="article.body != ''">body = #{article.body}</if>
+              <if test="article.body != ''">body = #{article.body},</if>
+              <if test="article.publishedAt != null">published_at = #{article.publishedAt},</if>
+              updated_at = #{article.updatedAt}
           </set>
         where id = #{article.id}
     </update>
@@ -42,6 +45,7 @@
         A.user_id articleUserId,
         A.created_at articleCreatedAt,
         A.updated_at articleUpdatedAt,
+        A.published_at articlePublishedAt,
         T.id tagId,
         T.name tagName
         from articles A
@@ -72,6 +76,7 @@
         <result column="articleBody" property="body"/>
         <result column="articleCreatedAt" property="createdAt"/>
         <result column="articleUpdatedAt" property="updatedAt"/>
+        <result column="articlePublishedAt" property="publishedAt"/>
         <collection property="tags" ofType="arraylist" resultMap="tag"/>
     </resultMap>
 

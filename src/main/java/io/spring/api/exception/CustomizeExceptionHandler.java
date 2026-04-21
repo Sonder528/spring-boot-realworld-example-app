@@ -59,6 +59,19 @@ public class CustomizeExceptionHandler extends ResponseEntityExceptionHandler {
             });
   }
 
+  @ExceptionHandler(io.spring.application.article.DuplicatedArticleException.class)
+  public ResponseEntity<Object> handleDuplicatedArticle(
+      io.spring.application.article.DuplicatedArticleException e, WebRequest request) {
+    List<FieldErrorResource> errorResources = new ArrayList<>();
+    errorResources.add(
+        new FieldErrorResource(
+            "article",
+            "title",
+            "DuplicatedArticleConstraint",
+            "article name exists"));
+    return ResponseEntity.status(UNPROCESSABLE_ENTITY).body(new ErrorResource(errorResources));
+  }
+
   @Override
   protected ResponseEntity<Object> handleMethodArgumentNotValid(
       MethodArgumentNotValidException e,

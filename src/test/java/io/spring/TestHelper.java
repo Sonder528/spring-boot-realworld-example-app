@@ -21,6 +21,24 @@ public class TestHelper {
         0,
         now,
         now,
+        now,
+        new ArrayList<>(),
+        new ProfileData(user.getId(), user.getUsername(), user.getBio(), user.getImage(), false));
+  }
+
+  public static ArticleData articleDataFixture(String seed, User user, boolean published) {
+    DateTime now = new DateTime();
+    return new ArticleData(
+        seed + "id",
+        "title-" + seed,
+        "title " + seed,
+        "desc " + seed,
+        "body " + seed,
+        false,
+        0,
+        now,
+        now,
+        published ? now : null,
         new ArrayList<>(),
         new ProfileData(user.getId(), user.getUsername(), user.getBio(), user.getImage(), false));
   }
@@ -36,6 +54,7 @@ public class TestHelper {
         0,
         article.getCreatedAt(),
         article.getUpdatedAt(),
+        article.getPublishedAt(),
         Arrays.asList("joda"),
         new ProfileData(user.getId(), user.getUsername(), user.getBio(), user.getImage(), false));
   }

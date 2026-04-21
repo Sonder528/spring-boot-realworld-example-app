@@ -99,8 +99,9 @@ public class ArticleQueryService {
 
   public ArticleDataList findRecentArticles(
       String tag, String author, String favoritedBy, Page page, User currentUser) {
-    List<String> articleIds = articleReadService.queryArticles(tag, author, favoritedBy, page);
-    int articleCount = articleReadService.countArticle(tag, author, favoritedBy);
+    boolean includeDrafts = shouldIncludeDrafts(author, currentUser);
+    List<String> articleIds = articleReadService.queryArticles(tag, author, favoritedBy, includeDrafts, page);
+    int articleCount = articleReadService.countArticle(tag, author, favoritedBy, includeDrafts);
     if (articleIds.size() == 0) {
       return new ArticleDataList(new ArrayList<>(), articleCount);
     } else {
@@ -108,6 +109,13 @@ public class ArticleQueryService {
       fillExtraInfo(articles, currentUser);
       return new ArticleDataList(articles, articleCount);
     }
+  }
+
+  private boolean shouldIncludeDrafts(String author, User currentUser) {
+    if (currentUser == null || author == null) {
+      return false;
+    }
+    return author.equals(currentUser.getUsername());
   }
 
   public ArticleDataList findUserFeed(User user, Page page) {
