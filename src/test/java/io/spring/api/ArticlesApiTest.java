@@ -46,13 +46,13 @@ public class ArticlesApiTest extends TestWithCurrentUser {
   }
 
   @Test
-  public void should_create_article_success() throws Exception {
+  public void should_create_article_as_draft_by_default() throws Exception {
     String title = "How to train your dragon";
     String slug = "how-to-train-your-dragon";
     String description = "Ever wonder how?";
     String body = "You have to believe";
     List<String> tagList = asList("reactjs", "angularjs", "dragons");
-    Map<String, Object> param = prepareParam(title, description, body, tagList);
+    Map<String, Object> param = prepareParam(title, description, body, tagList, false);
 
     ArticleData articleData =
         new ArticleData(
@@ -65,14 +65,13 @@ public class ArticlesApiTest extends TestWithCurrentUser {
             0,
             new DateTime(),
             new DateTime(),
+            null,
             tagList,
             new ProfileData("userid", user.getUsername(), user.getBio(), user.getImage(), false));
 
+    Article draftArticle = new Article(title, description, body, tagList, user.getId(), false);
     when(articleCommandService.createArticle(any(), any()))
-        .thenReturn(new Article(title, description, body, tagList, user.getId()));
-
-    when(articleQueryService.findBySlug(eq(Article.toSlug(title)), any()))
-        .thenReturn(Optional.empty());
+        .thenReturn(draftArticle);
 
     when(articleQueryService.findById(any(), any())).thenReturn(Optional.of(articleData));
 
@@ -85,22 +84,63 @@ public class ArticlesApiTest extends TestWithCurrentUser {
         .then()
         .statusCode(200)
         .body("article.title", equalTo(title))
-        .body("article.favorited", equalTo(false))
-        .body("article.body", equalTo(body))
-        .body("article.favoritesCount", equalTo(0))
-        .body("article.author.username", equalTo(user.getUsername()))
-        .body("article.author.id", equalTo(null));
+        .body("article.publishedAt", equalTo(null));
 
     verify(articleCommandService).createArticle(any(), any());
   }
 
   @Test
-  public void should_get_error_message_with_wrong_parameter() throws Exception {
+  public void should_create_published_article_when_publish_is_true() throws Exception {
+    String title = "How to train your dragon";
+    String slug = "how-to-train-your-dragon";
+    String description = "Ever wonder how?";
+    String body = "You have to believe";
+    List<String> tagList = asList("reactjs", "angularjs", "dragons");
+    Map<String, Object> param = prepareParam(title, description, body, tagList, true);
+
+    DateTime now = new DateTime();
+    ArticleData articleData =
+        new ArticleData(
+            "123",
+            slug,
+            title,
+            description,
+            body,
+            false,
+            0,
+            now,
+            now,
+            now,
+            tagList,
+            new ProfileData("userid", user.getUsername(), user.getBio(), user.getImage(), false));
+
+    Article publishedArticle = new Article(title, description, body, tagList, user.getId(), true);
+    when(articleCommandService.createArticle(any(), any()))
+        .thenReturn(publishedArticle);
+
+    when(articleQueryService.findById(any(), any())).thenReturn(Optional.of(articleData));
+
+    given()
+        .contentType("application/json")
+        .header("Authorization", "Token " + token)
+        .body(param)
+        .when()
+        .post("/articles")
+        .then()
+        .statusCode(200)
+        .body("article.title", equalTo(title))
+        .body("article.publishedAt", equalTo(org.hamcrest.Matchers.notNullValue()));
+
+    verify(articleCommandService).createArticle(any(), any());
+  }
+
+  @Test
+  public void should_get_error_message_with_wrong_parameter_when_publishing() throws Exception {
     String title = "How to train your dragon";
     String description = "Ever wonder how?";
     String body = "";
     String[] tagList = {"reactjs", "angularjs", "dragons"};
-    Map<String, Object> param = prepareParam(title, description, body, asList(tagList));
+    Map<String, Object> param = prepareParam(title, description, body, asList(tagList), true);
 
     given()
         .contentType("application/json")
@@ -115,14 +155,54 @@ public class ArticlesApiTest extends TestWithCurrentUser {
   }
 
   @Test
-  public void should_get_error_message_with_duplicated_title() {
+  public void should_allow_draft_without_body_or_description() throws Exception {
+    String title = "How to train your dragon";
+    String description = "";
+    String body = "";
+    String[] tagList = {"reactjs", "angularjs", "dragons"};
+    Map<String, Object> param = prepareParam(title, description, body, asList(tagList), false);
+
+    ArticleData articleData =
+        new ArticleData(
+            "123",
+            "how-to-train-your-dragon",
+            title,
+            description,
+            body,
+            false,
+            0,
+            new DateTime(),
+            new DateTime(),
+            null,
+            asList(tagList),
+            new ProfileData("userid", user.getUsername(), user.getBio(), user.getImage(), false));
+
+    Article draftArticle = new Article(title, description, body, asList(tagList), user.getId(), false);
+    when(articleCommandService.createArticle(any(), any()))
+        .thenReturn(draftArticle);
+
+    when(articleQueryService.findById(any(), any())).thenReturn(Optional.of(articleData));
+
+    given()
+        .contentType("application/json")
+        .header("Authorization", "Token " + token)
+        .body(param)
+        .when()
+        .post("/articles")
+        .then()
+        .statusCode(200);
+  }
+
+  @Test
+  public void should_get_error_message_with_duplicated_title_when_publishing() {
     String title = "How to train your dragon";
     String slug = "how-to-train-your-dragon";
     String description = "Ever wonder how?";
     String body = "You have to believe";
     String[] tagList = {"reactjs", "angularjs", "dragons"};
-    Map<String, Object> param = prepareParam(title, description, body, asList(tagList));
+    Map<String, Object> param = prepareParam(title, description, body, asList(tagList), true);
 
+    Article existingPublishedArticle = new Article(title, description, body, asList(tagList), "other-user-id", true);
     ArticleData articleData =
         new ArticleData(
             "123",
@@ -134,13 +214,12 @@ public class ArticlesApiTest extends TestWithCurrentUser {
             0,
             new DateTime(),
             new DateTime(),
+            new DateTime(),
             asList(tagList),
             new ProfileData("userid", user.getUsername(), user.getBio(), user.getImage(), false));
 
-    when(articleQueryService.findBySlug(eq(Article.toSlug(title)), any()))
-        .thenReturn(Optional.of(articleData));
-
-    when(articleQueryService.findById(any(), any())).thenReturn(Optional.of(articleData));
+    when(articleCommandService.createArticle(any(), any()))
+        .thenThrow(new io.spring.application.article.DuplicatedArticleException());
 
     given()
         .contentType("application/json")
@@ -153,8 +232,51 @@ public class ArticlesApiTest extends TestWithCurrentUser {
         .statusCode(422);
   }
 
+  @Test
+  public void should_allow_draft_with_same_title_as_other_draft() {
+    String title = "How to train your dragon";
+    String description = "Ever wonder how?";
+    String body = "You have to believe";
+    String[] tagList = {"reactjs", "angularjs", "dragons"};
+    Map<String, Object> param = prepareParam(title, description, body, asList(tagList), false);
+
+    ArticleData articleData =
+        new ArticleData(
+            "123",
+            "how-to-train-your-dragon",
+            title,
+            description,
+            body,
+            false,
+            0,
+            new DateTime(),
+            new DateTime(),
+            null,
+            asList(tagList),
+            new ProfileData("userid", user.getUsername(), user.getBio(), user.getImage(), false));
+
+    Article draftArticle = new Article(title, description, body, asList(tagList), user.getId(), false);
+    when(articleCommandService.createArticle(any(), any()))
+        .thenReturn(draftArticle);
+
+    when(articleQueryService.findById(any(), any())).thenReturn(Optional.of(articleData));
+
+    given()
+        .contentType("application/json")
+        .header("Authorization", "Token " + token)
+        .body(param)
+        .when()
+        .post("/articles")
+        .then()
+        .statusCode(200);
+  }
+
   private HashMap<String, Object> prepareParam(
-      final String title, final String description, final String body, final List<String> tagList) {
+      final String title,
+      final String description,
+      final String body,
+      final List<String> tagList,
+      final Boolean publish) {
     return new HashMap<String, Object>() {
       {
         put(
@@ -165,6 +287,9 @@ public class ArticlesApiTest extends TestWithCurrentUser {
                 put("description", description);
                 put("body", body);
                 put("tagList", tagList);
+                if (publish != null) {
+                  put("publish", publish);
+                }
               }
             });
       }

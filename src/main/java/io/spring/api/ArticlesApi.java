@@ -52,9 +52,21 @@ public class ArticlesApi {
       @RequestParam(value = "tag", required = false) String tag,
       @RequestParam(value = "favorited", required = false) String favoritedBy,
       @RequestParam(value = "author", required = false) String author,
+      @RequestParam(value = "status", required = false) String status,
       @AuthenticationPrincipal User user) {
+    String effectiveStatus = determineEffectiveStatus(status, author, user);
     return ResponseEntity.ok(
         articleQueryService.findRecentArticles(
-            tag, author, favoritedBy, new Page(offset, limit), user));
+            tag, author, favoritedBy, effectiveStatus, new Page(offset, limit), user));
+  }
+
+  private String determineEffectiveStatus(String status, String author, User currentUser) {
+    if (status != null && !status.isEmpty()) {
+      return status;
+    }
+    if (author != null && currentUser != null && author.equals(currentUser.getUsername())) {
+      return null;
+    }
+    return "published";
   }
 }

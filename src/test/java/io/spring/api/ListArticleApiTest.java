@@ -46,7 +46,7 @@ public class ListArticleApiTest extends TestWithCurrentUser {
         new ArticleDataList(
             asList(articleDataFixture("1", user), articleDataFixture("2", user)), 2);
     when(articleQueryService.findRecentArticles(
-            eq(null), eq(null), eq(null), eq(new Page(0, 20)), eq(null)))
+            eq(null), eq(null), eq(null), eq("published"), eq(new Page(0, 20)), eq(null)))
         .thenReturn(articleDataList);
     RestAssuredMockMvc.when().get("/articles").prettyPeek().then().statusCode(200);
   }
@@ -69,6 +69,48 @@ public class ListArticleApiTest extends TestWithCurrentUser {
         .when()
         .get("/articles/feed")
         .prettyPeek()
+        .then()
+        .statusCode(200);
+  }
+
+  @Test
+  public void should_filter_by_status_published() throws Exception {
+    ArticleDataList articleDataList =
+        new ArticleDataList(
+            asList(
+                articleDataFixture("1", user, true),
+                articleDataFixture("2", user, true)),
+            2);
+    when(articleQueryService.findRecentArticles(
+            eq(null), eq(null), eq(null), eq("published"), eq(new Page(0, 20)), eq(null)))
+        .thenReturn(articleDataList);
+
+    given()
+        .queryParam("status", "published")
+        .when()
+        .get("/articles")
+        .then()
+        .statusCode(200);
+  }
+
+  @Test
+  public void should_filter_by_status_draft_for_own_articles() throws Exception {
+    ArticleDataList articleDataList =
+        new ArticleDataList(
+            asList(
+                articleDataFixture("1", user, false),
+                articleDataFixture("2", user, false)),
+            2);
+    when(articleQueryService.findRecentArticles(
+            eq(null), eq(user.getUsername()), eq(null), eq("draft"), eq(new Page(0, 20)), eq(user)))
+        .thenReturn(articleDataList);
+
+    given()
+        .header("Authorization", "Token " + token)
+        .queryParam("author", user.getUsername())
+        .queryParam("status", "draft")
+        .when()
+        .get("/articles")
         .then()
         .statusCode(200);
   }

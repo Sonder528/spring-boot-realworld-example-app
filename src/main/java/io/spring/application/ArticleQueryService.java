@@ -55,10 +55,11 @@ public class ArticleQueryService {
       String tag,
       String author,
       String favoritedBy,
+      String status,
       CursorPageParameter<DateTime> page,
       User currentUser) {
     List<String> articleIds =
-        articleReadService.findArticlesWithCursor(tag, author, favoritedBy, page);
+        articleReadService.findArticlesWithCursor(tag, author, favoritedBy, status, page);
     if (articleIds.size() == 0) {
       return new CursorPager<>(new ArrayList<>(), page.getDirection(), false);
     } else {
@@ -98,9 +99,9 @@ public class ArticleQueryService {
   }
 
   public ArticleDataList findRecentArticles(
-      String tag, String author, String favoritedBy, Page page, User currentUser) {
-    List<String> articleIds = articleReadService.queryArticles(tag, author, favoritedBy, page);
-    int articleCount = articleReadService.countArticle(tag, author, favoritedBy);
+      String tag, String author, String favoritedBy, String status, Page page, User currentUser) {
+    List<String> articleIds = articleReadService.queryArticles(tag, author, favoritedBy, status, page);
+    int articleCount = articleReadService.countArticle(tag, author, favoritedBy, status);
     if (articleIds.size() == 0) {
       return new ArticleDataList(new ArrayList<>(), articleCount);
     } else {

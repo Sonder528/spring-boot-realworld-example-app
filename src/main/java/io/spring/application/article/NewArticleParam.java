@@ -15,14 +15,13 @@ import lombok.NoArgsConstructor;
 @Builder
 public class NewArticleParam {
   @NotBlank(message = "can't be empty")
-  @DuplicatedArticleConstraint
   private String title;
 
-  @NotBlank(message = "can't be empty")
   private String description;
 
-  @NotBlank(message = "can't be empty")
   private String body;
 
   private List<String> tagList;
+
+  private Boolean publish = false;
 }
