@@ -40,5 +40,6 @@ public interface ArticleReadService {
       @Param("tag") String tag,
       @Param("author") String author,
       @Param("favoritedBy") String favoritedBy,
+      @Param("includeDrafts") boolean includeDrafts,
       @Param("page") CursorPageParameter page);
 }
