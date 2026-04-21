@@ -21,6 +21,7 @@ public class ArticleData implements io.spring.application.Node {
   private int favoritesCount;
   private DateTime createdAt;
   private DateTime updatedAt;
+  private DateTime publishedAt;
   private List<String> tagList;
 
   @JsonProperty("author")

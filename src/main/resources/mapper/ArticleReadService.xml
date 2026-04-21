@@ -16,6 +16,7 @@
         A.body articleBody,
         A.created_at articleCreatedAt,
         A.updated_at articleUpdatedAt,
+        A.published_at articlePublishedAt,
         T.name tagName,
         <include refid="profileColumns"/>
         from
@@ -56,6 +57,12 @@
             <if test="favoritedBy != null">
                 AND AFU.username = #{favoritedBy}
             </if>
+            <if test="status == 'published'">
+                AND A.published_at IS NOT NULL
+            </if>
+            <if test="status == 'draft'">
+                AND A.published_at IS NULL
+            </if>
         </where>
         order by A.created_at desc
         limit #{page.offset}, #{page.limit}
@@ -80,6 +87,12 @@
             <if test="favoritedBy != null">
                 AND AFU.username = #{favoritedBy}
             </if>
+            <if test="status == 'published'">
+                AND A.published_at IS NOT NULL
+            </if>
+            <if test="status == 'draft'">
+                AND A.published_at IS NULL
+            </if>
         </where>
     </select>
     <select id="findArticles" resultMap="transfer.data.articleData">
@@ -96,6 +109,7 @@
         <foreach index="index" collection="authors" item="id" open="(" separator="," close=")">
             #{id}
         </foreach>
+        AND A.published_at IS NOT NULL
         limit #{page.offset}, #{page.limit}
     </select>
     <select id="countFeedSize" resultType="java.lang.Integer">
@@ -103,6 +117,7 @@
         <foreach collection="authors" item="id" open="(" close=")" separator=",">
             #{id}
         </foreach>
+        AND A.published_at IS NOT NULL
     </select>
     <select id="findArticlesWithCursor" resultType="java.lang.String">
         <include refid="selectArticleIds" />
@@ -115,6 +130,12 @@
             </if>
             <if test="favoritedBy != null">
                 AND AFU.username = #{favoritedBy}
+            </if>
+            <if test="status == 'published'">
+                AND A.published_at IS NOT NULL
+            </if>
+            <if test="status == 'draft'">
+                AND A.published_at IS NULL
             </if>
             <if test='page.cursor != null and page.direction.name() == "NEXT"'>
                 AND A.created_at &lt; #{page.cursor}
@@ -138,6 +159,7 @@
         <foreach index="index" collection="authors" item="id" open="(" separator="," close=")">
             #{id}
         </foreach>
+        AND A.published_at IS NOT NULL
         <if test='page.cursor != null and page.direction.name() == "NEXT"'>
             AND A.created_at &lt; #{page.cursor}
         </if>

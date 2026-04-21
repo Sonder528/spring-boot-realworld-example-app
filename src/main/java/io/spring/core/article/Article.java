@@ -24,6 +24,7 @@ public class Article {
   private List<Tag> tags;
   private DateTime createdAt;
   private DateTime updatedAt;
+  private DateTime publishedAt;
 
   public Article(
       String title, String description, String body, List<String> tagList, String userId) {
@@ -46,6 +47,30 @@ public class Article {
     this.userId = userId;
     this.createdAt = createdAt;
     this.updatedAt = createdAt;
+  }
+
+  public Article(
+      String title,
+      String description,
+      String body,
+      List<String> tagList,
+      String userId,
+      boolean published) {
+    this(title, description, body, tagList, userId);
+    if (published) {
+      this.publishedAt = new DateTime();
+    }
+  }
+
+  public void publish() {
+    if (!isPublished()) {
+      this.publishedAt = new DateTime();
+      this.updatedAt = new DateTime();
+    }
+  }
+
+  public boolean isPublished() {
+    return this.publishedAt != null;
   }
 
   public void update(String title, String description, String body) {
