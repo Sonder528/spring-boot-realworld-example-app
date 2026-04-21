@@ -75,7 +75,7 @@ public class ArticleApiTest extends TestWithCurrentUser {
         .statusCode(200)
         .body("article.slug", equalTo(slug))
         .body("article.body", equalTo(articleData.getBody()))
-        .body("article.publishedAt", equalTo(org.hamcrest.Matchers.notNullValue()));
+        .body("article.publishedAt", org.hamcrest.Matchers.notNullValue());
   }
 
   @Test
@@ -161,7 +161,7 @@ public class ArticleApiTest extends TestWithCurrentUser {
         .put("/articles/{slug}", draftArticle.getSlug())
         .then()
         .statusCode(200)
-        .body("article.publishedAt", equalTo(org.hamcrest.Matchers.notNullValue()));
+        .body("article.publishedAt", org.hamcrest.Matchers.notNullValue());
   }
 
   @Test

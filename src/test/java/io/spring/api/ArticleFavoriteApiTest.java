@@ -61,6 +61,7 @@ public class ArticleFavoriteApiTest extends TestWithCurrentUser {
             1,
             article.getCreatedAt(),
             article.getUpdatedAt(),
+            article.getPublishedAt(),
             article.getTags().stream().map(Tag::getName).collect(Collectors.toList()),
             new ProfileData(
                 anotherUser.getId(),

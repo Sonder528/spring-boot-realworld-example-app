@@ -23,5 +23,6 @@ public class NewArticleParam {
 
   private List<String> tagList;
 
+  @Builder.Default
   private Boolean publish = false;
 }
