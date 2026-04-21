@@ -98,7 +98,7 @@ public class ArticlesApiTest extends TestWithCurrentUser {
         .then()
         .statusCode(200)
         .body("article.title", equalTo(title))
-        .body("article.publishedAt", equalTo(org.hamcrest.Matchers.notNullValue()));
+        .body("article.publishedAt", org.hamcrest.Matchers.notNullValue());
 
     verify(articleCommandService).createArticle(any(), any());
   }
