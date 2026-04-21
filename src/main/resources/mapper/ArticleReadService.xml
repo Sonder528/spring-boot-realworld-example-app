@@ -125,6 +125,9 @@
             <if test="favoritedBy != null">
                 AND AFU.username = #{favoritedBy}
             </if>
+            <if test="includeDrafts == false">
+                AND A.published_at IS NOT NULL
+            </if>
             <if test='page.cursor != null and page.direction.name() == "NEXT"'>
                 AND A.created_at &lt; #{page.cursor}
             </if>
@@ -147,6 +150,7 @@
         <foreach index="index" collection="authors" item="id" open="(" separator="," close=")">
             #{id}
         </foreach>
+        AND A.published_at IS NOT NULL
         <if test='page.cursor != null and page.direction.name() == "NEXT"'>
             AND A.created_at &lt; #{page.cursor}
         </if>
